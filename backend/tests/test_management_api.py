@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from backend.app.db import SessionLocal
 from backend.app.main import app, startup
-from backend.app.models import BenchmarkRun, JudgeProfile, LLMModel, Provider, Task, TaskResult
+from backend.app.models import BenchmarkRun, JudgeProfile, LLMModel, Provider, SpeedSample, Task, TaskResult
 
 
 def test_management_crud_and_incremental_queue():
@@ -46,6 +46,16 @@ def test_management_crud_and_incremental_queue():
             },
         ).json()
         assert model["provider_name"] == "local-test-provider"
+        duplicate_post = client.post(
+            "/api/models",
+            json={
+                "provider_id": provider["id"],
+                "display_name": "Local Test Model",
+                "model_id": "local-test-model",
+            },
+        ).json()
+        assert duplicate_post["id"] == model["id"]
+        assert len(client.get("/api/models").json()) == 1
 
         with SessionLocal() as session:
             saved_model = session.get(LLMModel, model["id"])
@@ -104,6 +114,70 @@ def test_management_crud_and_incremental_queue():
         assert client.delete(f"/api/judges/{judge['id']}").json() == {"ok": True}
         assert client.delete(f"/api/models/{model['id']}").json() == {"ok": True}
         assert client.delete(f"/api/providers/{provider['id']}").json() == {"ok": True}
+
+
+def test_clear_models_removes_saved_models_and_speed_samples():
+    with TestClient(app) as client:
+        provider = client.post(
+            "/api/providers",
+            json={"name": "clear-models-provider", "api_base": "http://127.0.0.1:9999/v1", "api_key": "test-secret"},
+        ).json()
+        first = client.post(
+            "/api/models",
+            json={"provider_id": provider["id"], "display_name": "First", "model_id": "first"},
+        ).json()
+        second = client.post(
+            "/api/models",
+            json={"provider_id": provider["id"], "display_name": "Second", "model_id": "second"},
+        ).json()
+        with SessionLocal() as session:
+            session.add_all(
+                [
+                    SpeedSample(run_id="clear-run", model_id=first["id"], repetition=1, expected_chars=10),
+                    SpeedSample(run_id="clear-run", model_id=second["id"], repetition=1, expected_chars=10),
+                ]
+            )
+            session.commit()
+
+        response = client.delete("/api/models/clear")
+        assert response.status_code == 200
+        assert response.json() == {"ok": True, "deleted": 2}
+        assert client.get("/api/models").json() == []
+        with SessionLocal() as session:
+            assert session.query(SpeedSample).filter_by(run_id="clear-run").count() == 0
+        assert client.delete("/api/models/clear").json() == {"ok": True, "deleted": 0}
+
+
+def test_model_sync_is_idempotent_and_updates_in_one_request():
+    with TestClient(app) as client:
+        provider = client.post(
+            "/api/providers",
+            json={"name": "sync-provider", "api_base": "http://127.0.0.1:9999/v1", "api_key": "test-secret"},
+        ).json()
+        payload = {
+            "provider_id": provider["id"],
+            "models": [
+                {"model_id": "sync-first", "display_name": "Sync First", "enabled": True},
+                {"model_id": "sync-second", "display_name": "Sync Second", "enabled": False},
+            ],
+        }
+        first = client.put("/api/models/sync", json=payload)
+        assert first.status_code == 200
+        assert first.json()["created"] == 2
+        assert first.json()["updated"] == 0
+        assert first.json()["total"] == 2
+
+        second = client.put("/api/models/sync", json=payload)
+        assert second.status_code == 200
+        assert second.json()["created"] == 0
+        assert second.json()["updated"] == 0
+        assert len(client.get("/api/models").json()) == 2
+
+        payload["models"][1]["enabled"] = True
+        third = client.put("/api/models/sync", json=payload)
+        assert third.json()["created"] == 0
+        assert third.json()["updated"] == 1
+        assert all(model["enabled"] for model in client.get("/api/models").json())
 
 
 def test_startup_syncs_yaml_tasks_into_database(monkeypatch):

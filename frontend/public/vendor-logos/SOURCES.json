@@ -1,0 +1,43 @@
+{
+  "retrieved_at": "2026-09-14",
+  "note": "Vendor marks are unmodified official assets unless a transformation is explicitly listed. Trademarks remain the property of their respective owners.",
+  "assets": {
+    "openai.svg": {
+      "vendor": "OpenAI",
+      "source_page": "https://openai.com/brand/",
+      "source_url": "https://cdn.openai.com/brand/openai-logos.zip",
+      "source_file": "OpenAI-logos/SVGs/OAI_OpenAI-Blossom_Black.svg",
+      "transformation": "none"
+    },
+    "anthropic.svg": {
+      "vendor": "Anthropic",
+      "source_page": "https://www.anthropic.com/",
+      "source_url": "https://www.anthropic.com/images/icons/safari-pinned-tab.svg",
+      "transformation": "none"
+    },
+    "deepseek.ico": {
+      "vendor": "DeepSeek",
+      "source_page": "https://www.deepseek.com/",
+      "source_url": "https://www.deepseek.com/favicon.ico",
+      "transformation": "none"
+    },
+    "xai.png": {
+      "vendor": "xAI",
+      "source_page": "https://x.ai/",
+      "source_url": "https://x.ai/icon.png",
+      "transformation": "none"
+    },
+    "xiaomi.png": {
+      "vendor": "Xiaomi",
+      "source_page": "https://www.mi.com/global/",
+      "source_url": "https://i02.appmifile.com/i18n/scm/favicon.png",
+      "transformation": "none"
+    },
+    "zhipu.png": {
+      "vendor": "Zhipu AI",
+      "source_page": "https://www.zhipuai.cn/",
+      "source_url": "https://www.zhipuai.cn/favicon.png",
+      "transformation": "none"
+    }
+  }
+}

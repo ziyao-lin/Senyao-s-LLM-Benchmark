@@ -1,4 +1,6 @@
-from pydantic import BaseModel, Field, field_validator
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class ProviderIn(BaseModel):
@@ -44,6 +46,25 @@ class ModelIn(BaseModel):
         if value not in {"openai_function", "anthropic_tool"}:
             raise ValueError("tool_protocol must be openai_function or anthropic_tool")
         return value
+
+
+class ModelSyncItem(BaseModel):
+    model_id: str
+    display_name: str | None = None
+    enabled: bool = True
+    tool_protocol: str = "openai_function"
+
+    @field_validator("tool_protocol")
+    @classmethod
+    def tool_protocol_must_be_known(cls, value: str) -> str:
+        if value not in {"openai_function", "anthropic_tool"}:
+            raise ValueError("tool_protocol must be openai_function or anthropic_tool")
+        return value
+
+
+class ModelSyncIn(BaseModel):
+    provider_id: int
+    models: list[ModelSyncItem]
 
 
 class JudgeProfileIn(BaseModel):
@@ -114,3 +135,25 @@ class ProviderTestRequest(BaseModel):
 
 class AppSettingsPatch(BaseModel):
     default_judge_profile_id: int | None = None
+
+
+class SpeedRunRequest(BaseModel):
+    scope_type: Literal["provider", "model"] = "provider"
+    provider_id: int | None = None
+    target_model_key: str | None = None
+    provider_ids: list[int] = Field(default_factory=list)
+    repeats: int = Field(default=1, ge=1, le=3)
+    concurrency: int = Field(default=1, ge=1, le=16)
+    # Kept as a wire-compatible field for older clients. The service fixes this
+    # value at 4096 so the visible UI cannot change the measurement contract.
+    max_tokens: int = Field(default=4096, ge=128, le=4096)
+
+    @model_validator(mode="after")
+    def validate_scope(self):
+        if self.scope_type == "provider" and self.provider_id is None:
+            raise ValueError("按渠道测速需要选择提供商")
+        if self.scope_type == "model" and not self.target_model_key:
+            raise ValueError("按模型测速需要选择 model_id")
+        if self.scope_type == "model" and not self.provider_ids:
+            raise ValueError("按模型测速至少选择一个渠道")
+        return self

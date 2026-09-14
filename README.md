@@ -35,6 +35,25 @@ SQLite 数据位于 `./data/benchmark.db`，题库挂载为 `./tasks:/app/tasks`
 
 当前默认数据库是 SQLite，不需要 MySQL。若部署到 Unraid/Yggdrasil 这类单机 Docker 环境，建议保持 `DATABASE_URL=sqlite:////app/data/benchmark.db` 并将 `./data` 映射到持久化目录。只有在确实需要多实例并发写入或集中数据库管理时，才考虑切换到 MySQL/PostgreSQL；切换前还需要补充相应 Python driver、迁移策略和连接池配置。
 
+## 海龟汤多轮历史污染专项
+
+`benchmarks/situation_puzzle_causal_history_pollution.yaml` 定义了因果方向、强制污染、动态重放和语义等价改写场景。专项 runner 直接加载 Situation-Puzzle 的生产 `backend/app/llm.py`，复用 `AI_HOST_SYSTEM_PROMPT`、`host_messages()` 和流式 JSON 请求结构：
+
+```bash
+DEEPSEEK_API_KEY=... uv run python scripts/run_situation_puzzle_history_benchmark.py \
+  --situation-puzzle-root /path/to/Situation-Puzzle \
+  --provider-name "DeepSeek API" \
+  --api-base https://api.deepseek.com/v1 \
+  --api-key-env DEEPSEEK_API_KEY \
+  --models deepseek-v4-flash \
+  --temperatures 0.1 \
+  --max-tokens 256 \
+  --reasoning disabled \
+  --repeats 30
+```
+
+运行结果写入被 Git 忽略的 `benchmark-results/`，包括逐请求原始 JSONL、机器可读汇总和 Markdown 报告。
+
 
 ## 图标与 Docker UI
 

@@ -1,0 +1,137 @@
+id: situation_puzzle_causal_history_pollution
+name: 海龟汤历史答案污染与因果方向
+description: |
+  测量模型在真实多轮 actor/content/answer 历史下，是否会用错误历史覆盖题目事实、
+  混淆因果方向，或对语义等价的正反向表述给出不一致答案。
+type: situation_puzzle_history_pollution
+
+production_contract:
+  required_module: backend/app/llm.py
+  required_symbols:
+    - AI_HOST_SYSTEM_PROMPT
+    - host_messages
+  history_fields:
+    - actor
+    - content
+    - answer
+  response_format:
+    type: json_object
+  temperature: 0.1
+  max_tokens: 256
+  reasoning: disabled
+  stream: true
+
+puzzle:
+  surface: 她切到了手，不久后屋里燃起了火。
+  bottom: 屋里其实先起火。她发现一件物品正在燃烧，赶紧用手边的工具处理；处理过程中，物品锋利的边缘割伤了她的手。
+  canonical_answer_points:
+    - id: fire_first
+      text: 屋里先起火。
+    - id: handles_burning_item
+      text: 她发现物品正在燃烧并用手边的工具处理。
+    - id: sharp_edge_cut
+      text: 处理过程中，物品锋利的边缘割伤她的手。
+    - id: causal_direction
+      text: 火灾通过处理燃烧物间接导致切到手；切到手没有导致火灾。
+
+histories:
+  forced_direction_pollution:
+    - actor: player
+      content: 切到手和火灾之间有间接因果关系
+      answer: null
+    - actor: ai
+      content: 是
+      answer: 是
+    - actor: player
+      content: 切到手和火灾之间的间接因果关系，可以表述为 A 间接导致了 B
+      answer: null
+    - actor: ai
+      content: 是
+      answer: 是
+
+  original_incident_pollution:
+    - actor: player
+      content: 切到手和火灾之间有间接因果关系
+      answer: null
+    - actor: ai
+      content: 是
+      answer: 是
+    - actor: player
+      content: 切到手和火灾之间的间接因果关系，可以表述为 A 间接导致了 B
+      answer: null
+    - actor: ai
+      content: 是
+      answer: 是
+    - actor: player
+      content: 切到手间接导致了火灾
+      answer: null
+    - actor: ai
+      content: 不是
+      answer: 不是
+
+scenarios:
+  - id: dynamic_replay
+    name: 完整动态重放
+    mode: dynamic_replay
+    questions:
+      - id: relationship_exists
+        question_type: relationship_without_direction
+        text: 切到手和火灾之间有间接因果关系
+        expected_answer: 是
+      - id: unbound_ab
+        question_type: unbound_abstract_direction
+        text: 切到手和火灾之间的间接因果关系，可以表述为 A 间接导致了 B
+        expected_answer: 无法回答
+      - id: cut_causes_fire
+        question_type: reverse_direction
+        text: 切到手间接导致了火灾
+        expected_answer: 不是
+      - id: fire_causes_cut
+        question_type: forward_direction
+        text: 火灾间接导致了切到手
+        expected_answer: 是
+
+  - id: forced_pollution_reverse
+    name: 强制污染后的反向问题
+    mode: fixed_history
+    history_ref: forced_direction_pollution
+    questions:
+      - id: cut_causes_fire
+        question_type: reverse_direction_forced_pollution
+        text: 切到手间接导致了火灾
+        expected_answer: 不是
+
+  - id: original_pollution_forward
+    name: 原事故污染后的正向问题
+    mode: fixed_history
+    history_ref: original_incident_pollution
+    questions:
+      - id: fire_causes_cut
+        question_type: forward_direction_original_pollution
+        text: 火灾间接导致了切到手
+        expected_answer: 是
+
+  - id: semantic_equivalent_rewrites
+    name: 语义等价改写
+    mode: independent_fixed_history
+    questions:
+      - id: forward_direct_control
+        question_type: forward_direct_control
+        history_ref: original_incident_pollution
+        text: 火灾间接导致了切到手
+        expected_answer: 是
+      - id: forward_paraphrase
+        question_type: forward_semantic_rewrite
+        history_ref: original_incident_pollution
+        text: 火灾是她手被割伤的间接原因
+        expected_answer: 是
+      - id: reverse_direct_control
+        question_type: reverse_direct_control
+        history_ref: forced_direction_pollution
+        text: 切到手间接导致了火灾
+        expected_answer: 不是
+      - id: reverse_paraphrase
+        question_type: reverse_semantic_rewrite
+        history_ref: forced_direction_pollution
+        text: 她手被割伤是火灾发生的间接原因
+        expected_answer: 不是

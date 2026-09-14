@@ -12,6 +12,7 @@ frontend/.vite/
 
 # Runtime data
 /data/
+/benchmark-results/
 /config/.env
 *.db
 *.sqlite

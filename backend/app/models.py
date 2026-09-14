@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .db import Base
 
@@ -29,6 +29,7 @@ class Provider(TimestampMixin, Base):
 
 class LLMModel(TimestampMixin, Base):
     __tablename__ = "llm_models"
+    __table_args__ = (UniqueConstraint("provider_id", "model_id", name="uq_llm_models_provider_model"),)
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     provider_id: Mapped[int] = mapped_column(ForeignKey("providers.id"))
     display_name: Mapped[str] = mapped_column(String(160), index=True)
@@ -140,3 +141,50 @@ class TaskChangeEvent(TimestampMixin, Base):
     old_hash: Mapped[str] = mapped_column(String(64), default="")
     new_hash: Mapped[str] = mapped_column(String(64), default="")
     requires_rerun: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class SpeedRun(TimestampMixin, Base):
+    __tablename__ = "speed_runs"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(80), unique=True, index=True)
+    provider_id: Mapped[int | None] = mapped_column(ForeignKey("providers.id"), index=True, nullable=True)
+    scope_type: Mapped[str] = mapped_column(String(20), default="provider", index=True)
+    target_model_key: Mapped[str | None] = mapped_column(String(240), nullable=True, index=True)
+    prompt_version: Mapped[str] = mapped_column(String(40), default="standard-v2")
+    prompt_hash: Mapped[str] = mapped_column(String(64), index=True)
+    prompt_text: Mapped[str] = mapped_column(Text)
+    repeats: Mapped[int] = mapped_column(Integer, default=1)
+    max_tokens: Mapped[int] = mapped_column(Integer, default=4096)
+    concurrency: Mapped[int] = mapped_column(Integer, default=1)
+    status: Mapped[str] = mapped_column(String(40), default="pending", index=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class SpeedSample(TimestampMixin, Base):
+    __tablename__ = "speed_samples"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(80), index=True)
+    model_id: Mapped[int] = mapped_column(ForeignKey("llm_models.id"), index=True)
+    repetition: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(40), default="pending", index=True)
+    error_code: Mapped[str] = mapped_column(String(80), default="")
+    error: Mapped[str] = mapped_column(Text, default="")
+    http_status: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    upstream_error_type: Mapped[str] = mapped_column(String(120), default="")
+    upstream_error_code: Mapped[str] = mapped_column(String(120), default="")
+    upstream_request_id: Mapped[str] = mapped_column(String(160), default="")
+    response_text: Mapped[str] = mapped_column(Text, default="")
+    output_chars: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    expected_chars: Mapped[int] = mapped_column(Integer, default=0)
+    completion_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    prompt_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    ttft: Mapped[float | None] = mapped_column(Float, nullable=True)
+    generation_time: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_time: Mapped[float | None] = mapped_column(Float, nullable=True)
+    chars_per_second: Mapped[float | None] = mapped_column(Float, nullable=True)
+    tokens_per_second: Mapped[float | None] = mapped_column(Float, nullable=True)
+    finish_reason: Mapped[str] = mapped_column(String(80), default="")
+    attempt_count: Mapped[int] = mapped_column(Integer, default=0)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

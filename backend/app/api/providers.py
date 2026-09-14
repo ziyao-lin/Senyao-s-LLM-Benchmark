@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from backend.app.adapters.openai_compatible import chat_completion, list_models as fetch_model_ids
 from backend.app.db import get_session
-from backend.app.models import BenchmarkRun, JudgeProfile, LLMModel, Provider, TaskResult
+from backend.app.models import BenchmarkRun, JudgeProfile, LLMModel, Provider, SpeedRun, SpeedSample, TaskResult
 from backend.app.schemas import ProviderIn, ProviderOut, ProviderPatch, ProviderTestRequest
 from backend.app.security.crypto import decrypt_secret, encrypt_secret, fingerprint_secret
 
@@ -117,6 +117,8 @@ def delete_provider(provider_id: int, session: Session = Depends(get_session)):
         raise HTTPException(404, "provider not found")
     model_ids = [mid for (mid,) in session.query(LLMModel.id).filter(LLMModel.provider_id == provider_id).all()]
     if model_ids:
+        session.query(SpeedSample).filter(SpeedSample.model_id.in_(model_ids)).delete(synchronize_session=False)
+        session.query(SpeedRun).filter(SpeedRun.provider_id == provider_id).delete(synchronize_session=False)
         run_ids = [rid for (rid,) in session.query(BenchmarkRun.run_id).filter(BenchmarkRun.model_id.in_(model_ids)).all()]
         if run_ids:
             session.query(TaskResult).filter(TaskResult.run_id.in_(run_ids)).delete(synchronize_session=False)

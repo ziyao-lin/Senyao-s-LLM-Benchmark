@@ -12,6 +12,62 @@ class ApiResponseError(RuntimeError):
     pass
 
 
+class StreamRequestError(RuntimeError):
+    """A bounded, structured error for a failed streaming request."""
+
+    def __init__(self, message: str, *, status_code: int | None = None,
+                 error_type: str = "", error_code: str = "", request_id: str = ""):
+        super().__init__(message)
+        self.status_code = status_code
+        self.error_type = error_type
+        self.error_code = error_code
+        self.request_id = request_id
+
+
+def _clean_error_text(value: Any, limit: int = 400) -> str:
+    if value is None:
+        return ""
+    text = " ".join(str(value).split())
+    return text[:limit]
+
+
+async def _stream_request_error(response: httpx.Response) -> StreamRequestError:
+    """Read only enough of an upstream error to produce safe UI diagnostics."""
+    status = response.status_code
+    request_id = _clean_error_text(
+        response.headers.get("x-request-id") or response.headers.get("request-id") or "",
+        160,
+    )
+    payload: dict[str, Any] = {}
+    try:
+        body = await response.aread()
+        if body:
+            decoded = body[:8192].decode("utf-8", errors="replace")
+            parsed = json.loads(decoded)
+            if isinstance(parsed, dict):
+                payload = parsed
+    except (UnicodeDecodeError, json.JSONDecodeError, httpx.HTTPError):
+        payload = {}
+    error = payload.get("error") if isinstance(payload.get("error"), dict) else payload
+    error_type = _clean_error_text(error.get("type") if isinstance(error, dict) else "", 120)
+    error_code = _clean_error_text(
+        (error.get("code") if isinstance(error, dict) else "")
+        or (error.get("error_code") if isinstance(error, dict) else ""),
+        120,
+    )
+    message = _clean_error_text(error.get("message") if isinstance(error, dict) else "", 400)
+    if not message:
+        message = _clean_error_text(response.reason_phrase or "上游服务返回错误", 400)
+    detail = f"上游请求失败（HTTP {status}）：{message}"
+    return StreamRequestError(
+        detail,
+        status_code=status,
+        error_type=error_type,
+        error_code=error_code,
+        request_id=request_id,
+    )
+
+
 def parse_json_response(url: str, status_code: int, content_type: str, text: str) -> dict:
     if not text.strip():
         raise ApiResponseError(f"{url} 返回空响应（HTTP {status_code}），无法解析为 JSON")
@@ -44,6 +100,33 @@ class ModelCallResult:
     output_tokens: int | None = None
     raw: dict | None = None
     tool_calls: list[ToolCall] = field(default_factory=list)
+
+
+@dataclass
+class StreamCallResult:
+    """Measured OpenAI-compatible SSE response."""
+
+    text: str
+    ttft: float | None
+    total_time: float
+    generation_time: float | None
+    completion_tokens: int | None = None
+    prompt_tokens: int | None = None
+    finish_reason: str | None = None
+    event_count: int = 0
+    content_event_count: int = 0
+
+    @property
+    def chars_per_second(self) -> float | None:
+        if self.generation_time and self.generation_time > 0:
+            return len(self.text) / self.generation_time
+        return None
+
+    @property
+    def tokens_per_second(self) -> float | None:
+        if self.completion_tokens is not None and self.generation_time and self.generation_time > 0:
+            return self.completion_tokens / self.generation_time
+        return None
 
 
 def _extract_tool_calls(message: dict[str, Any]) -> list[ToolCall]:
@@ -158,6 +241,92 @@ async def chat_completion_messages(
         data = parse_json_response(url, resp.status_code, resp.headers.get("content-type", ""), resp.text)
     latency = round(time.perf_counter() - start, 3)
     return _parse_chat_completion(data, latency)
+
+
+async def stream_chat_completion(
+    api_base: str,
+    api_key: str,
+    model_id: str,
+    prompt: str,
+    temperature: float = 0.0,
+    timeout: float = 120.0,
+    max_tokens: int | None = None,
+) -> StreamCallResult:
+    """Call an OpenAI-compatible chat endpoint and measure its SSE stream."""
+    url = api_base.rstrip("/") + "/chat/completions"
+    payload: dict[str, Any] = {
+        "model": model_id,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": temperature,
+        "stream": True,
+        "stream_options": {"include_usage": True},
+    }
+    if max_tokens is not None:
+        payload["max_tokens"] = max_tokens
+
+    request_started = time.perf_counter()
+    first_content_at: float | None = None
+    chunks: list[str] = []
+    usage: dict[str, Any] | None = None
+    finish_reason: str | None = None
+    event_count = 0
+    content_event_count = 0
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        async with client.stream(
+            "POST",
+            url,
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            json=payload,
+        ) as response:
+            if response.is_error:
+                raise await _stream_request_error(response)
+            async for line in response.aiter_lines():
+                if not line or not line.startswith("data:"):
+                    continue
+                data = line.removeprefix("data:").strip()
+                if data == "[DONE]":
+                    break
+                try:
+                    event = json.loads(data)
+                except json.JSONDecodeError:
+                    continue
+                event_count += 1
+                if isinstance(event.get("usage"), dict):
+                    usage = event["usage"]
+                choice = (event.get("choices") or [{}])[0] or {}
+                if choice.get("finish_reason"):
+                    finish_reason = choice["finish_reason"]
+                delta = choice.get("delta") or {}
+                piece = delta.get("content")
+                if piece is None:
+                    piece = (choice.get("message") or {}).get("content")
+                if not isinstance(piece, str) or not piece:
+                    continue
+                content_event_count += 1
+                now = time.perf_counter()
+                if first_content_at is None:
+                    first_content_at = now
+                chunks.append(piece)
+
+    finished_at = time.perf_counter()
+    total_time = max(finished_at - request_started, 0.0)
+    ttft = first_content_at - request_started if first_content_at is not None else None
+    generation_time = finished_at - first_content_at if first_content_at is not None else None
+    completion_details = (usage or {}).get("completion_tokens_details") or {}
+    completion_tokens = (usage or {}).get("completion_tokens")
+    if completion_tokens is None:
+        completion_tokens = completion_details.get("total_tokens")
+    return StreamCallResult(
+        text="".join(chunks),
+        ttft=round(ttft, 6) if ttft is not None else None,
+        total_time=round(total_time, 6),
+        generation_time=round(generation_time, 6) if generation_time is not None else None,
+        completion_tokens=completion_tokens,
+        prompt_tokens=(usage or {}).get("prompt_tokens"),
+        finish_reason=finish_reason,
+        event_count=event_count,
+        content_event_count=content_event_count,
+    )
 
 
 async def list_models(api_base: str, api_key: str, timeout: float = 30.0) -> list[str]:
