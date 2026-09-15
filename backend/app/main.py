@@ -17,6 +17,7 @@ from .api.leaderboard import router as leaderboard_router
 from .api.runs import router as runs_router
 from .api.settings import router as settings_router
 from .api.smoke import router as smoke_router
+from .api.speed import router as speed_router
 from .task_registry.loader import sync_tasks_from_dir
 
 settings=get_settings()
@@ -55,6 +56,9 @@ def startup():
             model_cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(llm_models)").fetchall()}
             if "tool_protocol" not in model_cols:
                 conn.exec_driver_sql("ALTER TABLE llm_models ADD COLUMN tool_protocol VARCHAR(40) NOT NULL DEFAULT 'openai_function'")
+            model_indexes = conn.exec_driver_sql("PRAGMA index_list(llm_models)").fetchall()
+            if not any(row[1] == "uq_llm_models_provider_model" for row in model_indexes):
+                conn.exec_driver_sql("CREATE UNIQUE INDEX uq_llm_models_provider_model ON llm_models(provider_id, model_id)")
             cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(tasks)").fetchall()}
             if "short_description" not in cols:
                 conn.exec_driver_sql("ALTER TABLE tasks ADD COLUMN short_description TEXT DEFAULT ''")
@@ -87,6 +91,65 @@ def startup():
                 conn.exec_driver_sql("UPDATE task_results SET semantic_hash = task_hash WHERE semantic_hash = ''")
             if "evaluator_version" not in result_cols:
                 conn.exec_driver_sql("ALTER TABLE task_results ADD COLUMN evaluator_version VARCHAR(40) NOT NULL DEFAULT 'v1'")
+            speed_run_cols = conn.exec_driver_sql("PRAGMA table_info(speed_runs)").fetchall()
+            if speed_run_cols:
+                provider_notnull = next((row[3] for row in speed_run_cols if row[1] == "provider_id"), 0)
+                speed_run_names = {row[1] for row in speed_run_cols}
+                if provider_notnull:
+                    conn.exec_driver_sql("ALTER TABLE speed_runs RENAME TO speed_runs_old")
+                    conn.exec_driver_sql("""
+                        CREATE TABLE speed_runs (
+                            id INTEGER NOT NULL PRIMARY KEY,
+                            run_id VARCHAR(80) NOT NULL,
+                            provider_id INTEGER,
+                            scope_type VARCHAR(20) NOT NULL DEFAULT 'provider',
+                            target_model_key VARCHAR(240),
+                            prompt_version VARCHAR(40) NOT NULL DEFAULT 'standard-v2',
+                            prompt_hash VARCHAR(64) NOT NULL,
+                            prompt_text TEXT NOT NULL,
+                            repeats INTEGER NOT NULL DEFAULT 1,
+                            max_tokens INTEGER NOT NULL DEFAULT 4096,
+                            concurrency INTEGER NOT NULL DEFAULT 1,
+                            status VARCHAR(40) NOT NULL DEFAULT 'pending',
+                            started_at DATETIME,
+                            finished_at DATETIME,
+                            created_at DATETIME NOT NULL,
+                            updated_at DATETIME NOT NULL,
+                            FOREIGN KEY(provider_id) REFERENCES providers (id)
+                        )
+                    """)
+                    conn.exec_driver_sql("""
+                        INSERT INTO speed_runs (id, run_id, provider_id, scope_type, target_model_key,
+                            prompt_version, prompt_hash, prompt_text, repeats, max_tokens, concurrency,
+                            status, started_at, finished_at, created_at, updated_at)
+                        SELECT id, run_id, provider_id, 'provider', NULL, prompt_version, prompt_hash,
+                            prompt_text, repeats, max_tokens, 1, status, started_at, finished_at,
+                            created_at, updated_at FROM speed_runs_old
+                    """)
+                    conn.exec_driver_sql("DROP TABLE speed_runs_old")
+                    conn.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS ix_speed_runs_run_id ON speed_runs(run_id)")
+                    conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_speed_runs_provider_id ON speed_runs(provider_id)")
+                    conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_speed_runs_scope_type ON speed_runs(scope_type)")
+                    conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_speed_runs_target_model_key ON speed_runs(target_model_key)")
+                    conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_speed_runs_prompt_hash ON speed_runs(prompt_hash)")
+                    conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_speed_runs_status ON speed_runs(status)")
+                else:
+                    if "scope_type" not in speed_run_names:
+                        conn.exec_driver_sql("ALTER TABLE speed_runs ADD COLUMN scope_type VARCHAR(20) NOT NULL DEFAULT 'provider'")
+                    if "target_model_key" not in speed_run_names:
+                        conn.exec_driver_sql("ALTER TABLE speed_runs ADD COLUMN target_model_key VARCHAR(240)")
+                    if "concurrency" not in speed_run_names:
+                        conn.exec_driver_sql("ALTER TABLE speed_runs ADD COLUMN concurrency INTEGER NOT NULL DEFAULT 1")
+            speed_sample_cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(speed_samples)").fetchall()}
+            if speed_sample_cols:
+                if "http_status" not in speed_sample_cols:
+                    conn.exec_driver_sql("ALTER TABLE speed_samples ADD COLUMN http_status INTEGER")
+                if "upstream_error_type" not in speed_sample_cols:
+                    conn.exec_driver_sql("ALTER TABLE speed_samples ADD COLUMN upstream_error_type VARCHAR(120) NOT NULL DEFAULT ''")
+                if "upstream_error_code" not in speed_sample_cols:
+                    conn.exec_driver_sql("ALTER TABLE speed_samples ADD COLUMN upstream_error_code VARCHAR(120) NOT NULL DEFAULT ''")
+                if "upstream_request_id" not in speed_sample_cols:
+                    conn.exec_driver_sql("ALTER TABLE speed_samples ADD COLUMN upstream_request_id VARCHAR(160) NOT NULL DEFAULT ''")
             indexes = conn.exec_driver_sql("PRAGMA index_list(task_results)").fetchall()
             for idx in indexes:
                 idx_name = idx[1]
@@ -137,7 +200,7 @@ def startup():
                         conn.exec_driver_sql("CREATE INDEX ix_task_results_task_hash ON task_results (task_hash)")
                     break
     from .db import SessionLocal
-    from .models import BenchmarkRun, TaskResult
+    from .models import BenchmarkRun, SpeedRun, SpeedSample, TaskResult
     from datetime import datetime, timedelta
 
     with SessionLocal() as session:
@@ -186,6 +249,17 @@ def startup():
                 row.status = target_status
                 row.error = row.error or default_error
                 row.finished_at = row.finished_at or (run.finished_at or now)
+        for run in session.query(SpeedRun).filter(SpeedRun.status.in_(["pending", "running"])).all():
+            run.status = "failed"
+            run.finished_at = run.finished_at or now
+            for sample in session.query(SpeedSample).filter(
+                SpeedSample.run_id == run.run_id,
+                SpeedSample.status.in_(["pending", "running"]),
+            ):
+                sample.status = "error"
+                sample.error_code = "service_restarted"
+                sample.error = "服务重启导致测速中断，请重新发起"
+                sample.finished_at = sample.finished_at or now
         session.commit()
         sync_tasks_from_dir(session, Path(settings.tasks_dir))
 
@@ -194,7 +268,7 @@ def startup():
 def health():
     return {"ok": True, "app": settings.app_name}
 
-for router in [providers_router, models_router, judges_router, tasks_router, leaderboard_router, runs_router, settings_router, smoke_router]:
+for router in [providers_router, models_router, judges_router, tasks_router, leaderboard_router, runs_router, settings_router, smoke_router, speed_router]:
     app.include_router(router, prefix="/api")
 
 frontend_dist=Path("frontend/dist")
@@ -209,6 +283,10 @@ for static_name in ["favicon.svg", "benchmark-logo.svg", "site.webmanifest"]:
 
 if frontend_dist.exists():
     app.mount("/assets", StaticFiles(directory=frontend_dist/"assets"), name="assets")
+    for static_dir in ["data", "vendor-logos"]:
+        directory = frontend_dist / static_dir
+        if directory.exists():
+            app.mount(f"/{static_dir}", StaticFiles(directory=directory), name=f"frontend-{static_dir}")
     @app.get("/{full_path:path}")
     def spa(full_path: str):
         index=frontend_dist/"index.html"
