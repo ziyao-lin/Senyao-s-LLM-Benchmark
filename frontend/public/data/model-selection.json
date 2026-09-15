@@ -1,0 +1,623 @@
+{
+  "updated_at": "2026-09-14",
+  "currency": "CNY",
+  "models": [
+    {
+      "id": "gpt-luna-xhigh",
+      "name": "GPT Luna xhigh",
+      "family": "GPT Luna",
+      "vendor": "OpenAI",
+      "vendor_key": "openai",
+      "input_usd": 0.2,
+      "output_usd": 1.2,
+      "cache_usd": 0.02,
+      "conversion": {
+        "mode": "direct_multiplier",
+        "multiplier": 0.08
+      },
+      "speed_tps": null,
+      "context": "1M",
+      "good_for": [
+        "日常编码",
+        "快速分析"
+      ],
+      "avoid_for": [
+        "超长自主执行"
+      ],
+      "source_note": "采购倍率按用户口径；示例 benchmark 数据来自用户提供的参考图。"
+    },
+    {
+      "id": "gpt-luna-max",
+      "name": "GPT Luna max",
+      "family": "GPT Luna",
+      "vendor": "OpenAI",
+      "vendor_key": "openai",
+      "input_usd": 0.2,
+      "output_usd": 1.2,
+      "cache_usd": 0.02,
+      "conversion": {
+        "mode": "direct_multiplier",
+        "multiplier": 0.08
+      },
+      "speed_tps": null,
+      "context": "1M",
+      "good_for": [
+        "高频日常任务",
+        "代码修改"
+      ],
+      "avoid_for": [
+        "需要最高推理深度的科研判断"
+      ],
+      "source_note": "采购倍率按用户口径；示例 benchmark 数据来自用户提供的参考图。"
+    },
+    {
+      "id": "gpt-sol-medium",
+      "name": "GPT Sol medium",
+      "family": "GPT Sol",
+      "vendor": "OpenAI",
+      "vendor_key": "openai",
+      "input_usd": 4,
+      "output_usd": 20,
+      "cache_usd": 0.4,
+      "conversion": {
+        "mode": "direct_multiplier",
+        "multiplier": 0.055
+      },
+      "speed_tps": null,
+      "context": "1M",
+      "good_for": [
+        "通用编码",
+        "结构化分析"
+      ],
+      "avoid_for": [
+        "极低预算批量任务"
+      ],
+      "source_note": "采购倍率按用户口径；示例 benchmark 数据来自用户提供的参考图。"
+    },
+    {
+      "id": "gpt-sol-high",
+      "name": "GPT Sol high",
+      "family": "GPT Sol",
+      "vendor": "OpenAI",
+      "vendor_key": "openai",
+      "input_usd": 4,
+      "output_usd": 20,
+      "cache_usd": 0.4,
+      "conversion": {
+        "mode": "direct_multiplier",
+        "multiplier": 0.055
+      },
+      "speed_tps": null,
+      "context": "1M",
+      "good_for": [
+        "Coding Agent",
+        "repo archaeology"
+      ],
+      "avoid_for": [
+        "低延迟简单问答"
+      ],
+      "source_note": "采购倍率按用户口径；示例 benchmark 数据来自用户提供的参考图。"
+    },
+    {
+      "id": "gpt-sol-xhigh",
+      "name": "GPT Sol xhigh",
+      "family": "GPT Sol",
+      "vendor": "OpenAI",
+      "vendor_key": "openai",
+      "input_usd": 4,
+      "output_usd": 20,
+      "cache_usd": 0.4,
+      "conversion": {
+        "mode": "direct_multiplier",
+        "multiplier": 0.055
+      },
+      "speed_tps": null,
+      "context": "1M",
+      "good_for": [
+        "长程 coding agent",
+        "复杂 debug"
+      ],
+      "avoid_for": [
+        "低成本批处理"
+      ],
+      "source_note": "采购倍率按用户口径；示例 benchmark 数据来自用户提供的参考图。"
+    },
+    {
+      "id": "gpt-astra-low",
+      "name": "GPT Astra low",
+      "family": "GPT Astra",
+      "vendor": "OpenAI",
+      "vendor_key": "openai",
+      "input_usd": 10,
+      "output_usd": 50,
+      "cache_usd": 1,
+      "conversion": {
+        "mode": "direct_multiplier",
+        "multiplier": 0.09
+      },
+      "speed_tps": null,
+      "context": "1M",
+      "good_for": [
+        "一般推理",
+        "代码审查"
+      ],
+      "avoid_for": [
+        "高并发低价任务"
+      ],
+      "source_note": "采购倍率按用户口径；示例 benchmark 数据来自用户提供的参考图。"
+    },
+    {
+      "id": "gpt-astra-medium",
+      "name": "GPT Astra medium",
+      "family": "GPT Astra",
+      "vendor": "OpenAI",
+      "vendor_key": "openai",
+      "input_usd": 10,
+      "output_usd": 50,
+      "cache_usd": 1,
+      "conversion": {
+        "mode": "direct_multiplier",
+        "multiplier": 0.09
+      },
+      "speed_tps": null,
+      "context": "1M",
+      "good_for": [
+        "科研判断",
+        "复杂规划"
+      ],
+      "avoid_for": [
+        "简单机械执行"
+      ],
+      "source_note": "采购倍率按用户口径；示例 benchmark 数据来自用户提供的参考图。"
+    },
+    {
+      "id": "gpt-astra-high",
+      "name": "GPT Astra high",
+      "family": "GPT Astra",
+      "vendor": "OpenAI",
+      "vendor_key": "openai",
+      "input_usd": 10,
+      "output_usd": 50,
+      "cache_usd": 1,
+      "conversion": {
+        "mode": "direct_multiplier",
+        "multiplier": 0.09
+      },
+      "speed_tps": null,
+      "context": "1M",
+      "good_for": [
+        "科研判断",
+        "发现盲点"
+      ],
+      "avoid_for": [
+        "低预算批量任务"
+      ],
+      "source_note": "采购倍率按用户口径；示例 benchmark 数据来自用户提供的参考图。"
+    },
+    {
+      "id": "gpt-astra-xhigh",
+      "name": "GPT Astra xhigh",
+      "family": "GPT Astra",
+      "vendor": "OpenAI",
+      "vendor_key": "openai",
+      "input_usd": 10,
+      "output_usd": 50,
+      "cache_usd": 1,
+      "conversion": {
+        "mode": "direct_multiplier",
+        "multiplier": 0.09
+      },
+      "speed_tps": null,
+      "context": "1M",
+      "good_for": [
+        "最高强度推理",
+        "科研代码"
+      ],
+      "avoid_for": [
+        "简单执行"
+      ],
+      "source_note": "采购倍率按用户口径；示例 benchmark 数据来自用户提供的参考图。"
+    },
+    {
+      "id": "claude-fable-low",
+      "name": "Claude Fable 5.1 low",
+      "family": "Claude Fable 5.1",
+      "vendor": "Anthropic",
+      "vendor_key": "anthropic",
+      "input_usd": 10,
+      "output_usd": 50,
+      "cache_usd": 0.25,
+      "conversion": {
+        "mode": "direct_multiplier",
+        "multiplier": 1
+      },
+      "speed_tps": null,
+      "context": "200K",
+      "good_for": [
+        "长文档理解",
+        "写作"
+      ],
+      "avoid_for": [
+        "低价大批量执行"
+      ],
+      "source_note": "采购倍率按用户口径；示例 benchmark 数据来自用户提供的参考图。"
+    },
+    {
+      "id": "claude-fable-medium",
+      "name": "Claude Fable 5.1 medium",
+      "family": "Claude Fable 5.1",
+      "vendor": "Anthropic",
+      "vendor_key": "anthropic",
+      "input_usd": 10,
+      "output_usd": 50,
+      "cache_usd": 0.25,
+      "conversion": {
+        "mode": "direct_multiplier",
+        "multiplier": 1
+      },
+      "speed_tps": null,
+      "context": "200K",
+      "good_for": [
+        "长文档理解",
+        "架构审计"
+      ],
+      "avoid_for": [
+        "低价批处理"
+      ],
+      "source_note": "采购倍率按用户口径；示例 benchmark 数据来自用户提供的参考图。"
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "name": "DeepSeek V4 Pro",
+      "family": "DeepSeek V4",
+      "vendor": "DeepSeek",
+      "vendor_key": "deepseek",
+      "input_usd": 2,
+      "output_usd": 8,
+      "cache_usd": 0.04,
+      "conversion": {
+        "mode": "direct_multiplier",
+        "multiplier": 0.6
+      },
+      "speed_tps": null,
+      "context": "128K",
+      "good_for": [
+        "中文科研代码",
+        "低成本推理"
+      ],
+      "avoid_for": [
+        "未经验证的极长 agent 任务"
+      ],
+      "source_note": "DeepSeek 采购价口径：官方价格 $2 / $8 / $0.04 per 1M tokens，按用户倍率 0.6 直接记人民币。"
+    },
+    {
+      "id": "deepseek-v4-flash",
+      "name": "DeepSeek V4 Flash",
+      "family": "DeepSeek V4",
+      "vendor": "DeepSeek",
+      "vendor_key": "deepseek",
+      "input_usd": 2,
+      "output_usd": 8,
+      "cache_usd": 0.04,
+      "conversion": {
+        "mode": "direct_multiplier",
+        "multiplier": 0.6
+      },
+      "speed_tps": null,
+      "context": "128K",
+      "good_for": [
+        "高吞吐任务",
+        "批量代码处理"
+      ],
+      "avoid_for": [
+        "高难度科研判断"
+      ],
+      "source_note": "DeepSeek 采购价口径：官方价格 $2 / $8 / $0.04 per 1M tokens，按用户倍率 0.6 直接记人民币。"
+    },
+    {
+      "id": "deepseek-v4-1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "family": "DeepSeek V4.1",
+      "vendor": "DeepSeek",
+      "vendor_key": "deepseek",
+      "input_usd": 2,
+      "output_usd": 8,
+      "cache_usd": 0.04,
+      "conversion": {
+        "mode": "direct_multiplier",
+        "multiplier": 0.6
+      },
+      "speed_tps": null,
+      "context": "128K",
+      "good_for": [
+        "中文科研代码",
+        "低成本长程推理"
+      ],
+      "avoid_for": [
+        "尚未验证的生产级 agent 路由"
+      ],
+      "source_note": "DeepSeek 采购价口径：官方价格 $2 / $8 / $0.04 per 1M tokens，按用户倍率 0.6 直接记人民币。AAII 模型详情页于 2026-09-14 核验。"
+    },
+    {
+      "id": "glm-5.3",
+      "name": "GLM-5.3",
+      "family": "GLM",
+      "vendor": "智谱",
+      "vendor_key": "zhipu",
+      "input_cny": 4,
+      "output_cny": 14,
+      "cache_cny": 1,
+      "conversion": {
+        "mode": "identity",
+        "multiplier": 1
+      },
+      "speed_tps": null,
+      "context": "128K",
+      "good_for": [
+        "中文任务",
+        "通用分析"
+      ],
+      "avoid_for": [
+        "未覆盖的 agent 场景"
+      ],
+      "source_note": "用户提供采购价：input ¥4 / output ¥14 / cache hit ¥1 per 1M tokens；搜索 ¥0.005 / 次未计入 token 成本。"
+    },
+    {
+      "id": "grok-4.6-high",
+      "name": "Grok 4.6 high",
+      "family": "Grok 4.6",
+      "vendor": "xAI",
+      "vendor_key": "xai",
+      "input_usd": 2,
+      "output_usd": 6,
+      "cache_usd": 0.5,
+      "conversion": {
+        "mode": "direct_multiplier",
+        "multiplier": 0.1
+      },
+      "speed_tps": null,
+      "context": "256K",
+      "good_for": [
+        "快速探索",
+        "工具辅助"
+      ],
+      "avoid_for": [
+        "严格成本核算前的生产路由"
+      ],
+      "source_note": "采购倍率按用户口径；示例 benchmark 数据来自用户提供的参考图。"
+    },
+    {
+      "id": "mimo-v2.5-pro",
+      "name": "MiMo 2.5 Pro",
+      "family": "MiMo 2.5",
+      "vendor": "小米",
+      "vendor_key": "xiaomi",
+      "input_cny": 2.4,
+      "output_cny": 4.8,
+      "cache_cny": 0.02,
+      "conversion": {
+        "mode": "identity",
+        "multiplier": 1
+      },
+      "speed_tps": null,
+      "context": "256K",
+      "good_for": [
+        "成本敏感任务"
+      ],
+      "avoid_for": [
+        "高难度长程自主执行"
+      ],
+      "source_note": "用户提供采购价：input ¥2.4 / output ¥4.8 / cache hit ¥0.02 per 1M tokens；搜索 ¥0.02 / 次未计入 token 成本。"
+    }
+  ],
+  "benchmarks": [
+    {
+      "id": "aaii",
+      "label": "综合能力",
+      "name": "AA Intelligence Index v4.3",
+      "description": "Artificial Analysis 的综合能力指数；分数越高代表综合评测表现越强。",
+      "unit": "score",
+      "direction": "higher_is_better",
+      "source_note": "Artificial Analysis Intelligence Index v4.3；模型详情页于 2026-09-14 核验。DeepSeek V4.1 Flash 为 2026-09-10 发布页面的最新值。"
+    },
+    {
+      "id": "coding-agent",
+      "label": "Codex coding",
+      "name": "Coding Agent Index / DeepSWE",
+      "description": "适合 coding agent、repo archaeology 与 debug 的外部指标。",
+      "unit": "score",
+      "direction": "higher_is_better",
+      "source_note": "DeepSWE v1.1 model-level rows from DataCurve official page, and selected Coding Agent Index component rows from Artificial Analysis; agent/harness/effort context is recorded per scenario. 未有可确认映射的模型保持缺失。"
+    },
+    {
+      "id": "terminal-bench",
+      "label": "长程自主执行",
+      "name": "Terminal-Bench 4.0",
+      "description": "终端环境中的长程自主任务能力。",
+      "unit": "score",
+      "direction": "higher_is_better",
+      "source_note": "Artificial Analysis 模型详情页的 Terminal-Bench 4.0 published score；于 2026-09-14 核验。比例已转换为百分数。"
+    },
+    {
+      "id": "swe-atlas",
+      "label": "Repo 理解 / 架构审计",
+      "name": "SWE-Atlas QnA / Refactoring",
+      "description": "代码库理解、问答和重构能力。",
+      "unit": "score",
+      "direction": "higher_is_better",
+      "source_note": "SWE-Atlas QnA public leaderboard / Artificial Analysis Coding Agent Index rows；结果依赖 agent harness 与 reasoning effort，当前仅写入可确认的 QnA 映射。Refactoring 精确行待补齐。"
+    },
+    {
+      "id": "scicode",
+      "label": "科研代码",
+      "name": "SciCode",
+      "description": "科学计算和科研代码任务能力。",
+      "unit": "score",
+      "direction": "higher_is_better",
+      "source_note": "Artificial Analysis 模型详情页的 SciCode published score；于 2026-09-14 核验。比例已转换为百分数。"
+    }
+  ],
+  "scenarios": [
+    {
+      "benchmark_id": "aaii",
+      "input_tokens": 100000,
+      "cached_tokens": 0,
+      "output_tokens": 20000,
+      "expected_retries": 1,
+      "scores": {
+        "gpt-luna-xhigh": 34.772,
+        "gpt-luna-max": 37.5048,
+        "gpt-sol-medium": 39.4846,
+        "gpt-sol-high": 42.4992,
+        "gpt-sol-xhigh": 44.138,
+        "gpt-astra-low": 45.9945,
+        "gpt-astra-medium": 49.6685,
+        "gpt-astra-high": 51.0481,
+        "gpt-astra-xhigh": 52.5059,
+        "claude-fable-low": 47.0392,
+        "claude-fable-medium": 49.0592,
+        "deepseek-v4-pro": 36.2829,
+        "deepseek-v4-flash": 34.5282,
+        "deepseek-v4-1-flash": 39.545442472527,
+        "glm-5.3": 44.8557,
+        "grok-4.6-high": 44.405,
+        "mimo-v2.5-pro": 26.4078
+      },
+      "score_note": "Artificial Analysis Intelligence Index v4.3；模型详情页于 2026-09-14 核验。DeepSeek V4.1 Flash: 39.545442472527（2026-09-10 发布页面）。"
+    },
+    {
+      "benchmark_id": "coding-agent",
+      "input_tokens": 120000,
+      "cached_tokens": 80000,
+      "output_tokens": 30000,
+      "expected_retries": 1,
+      "scores": {
+        "gpt-luna-xhigh": 56.8584,
+        "gpt-luna-max": 67.1875,
+        "gpt-sol-medium": 61.0619,
+        "deepseek-v4-pro": 62.8319,
+        "glm-5.3": 68.9579
+      },
+      "score_context": {
+        "gpt-luna-xhigh": {
+          "benchmark": "DeepSWE v1.1",
+          "source": "DataCurve official leaderboard",
+          "model_variant": "GPT-5.6 Luna xhigh",
+          "tasks": 113
+        },
+        "gpt-luna-max": {
+          "benchmark": "DeepSWE v1.1",
+          "source": "DataCurve official leaderboard",
+          "model_variant": "GPT-5.6 Luna max",
+          "tasks": 113
+        },
+        "gpt-sol-medium": {
+          "benchmark": "DeepSWE v1.1",
+          "source": "DataCurve official leaderboard",
+          "model_variant": "GPT-5.6 Sol medium",
+          "tasks": 113
+        },
+        "deepseek-v4-pro": {
+          "benchmark": "DeepSWE v1.1",
+          "source": "DataCurve official leaderboard",
+          "model_variant": "DeepSeek V4 Pro max",
+          "tasks": 113
+        },
+        "glm-5.3": {
+          "benchmark": "DeepSWE v1.1",
+          "source": "DataCurve official leaderboard",
+          "model_variant": "GLM-5.3 max",
+          "tasks": 113
+        }
+      },
+      "score_note": "DeepSWE v1.1 model-level rows from DataCurve official leaderboard (113 tasks). Values are percentages; only model/effort mappings that could be confirmed are included. Other models are intentionally left missing. DataCurve page and values checked 2026-09-14."
+    },
+    {
+      "benchmark_id": "terminal-bench",
+      "input_tokens": 180000,
+      "cached_tokens": 120000,
+      "output_tokens": 45000,
+      "expected_retries": 1,
+      "scores": {
+        "gpt-luna-xhigh": 3.53535,
+        "gpt-luna-max": 11.61616,
+        "gpt-sol-medium": 14.64646,
+        "gpt-sol-high": 20.70707,
+        "gpt-sol-xhigh": 24.74747,
+        "gpt-astra-low": 41.91919,
+        "gpt-astra-medium": 49.49495,
+        "gpt-astra-high": 54.0404,
+        "gpt-astra-xhigh": 59.59596,
+        "claude-fable-low": 40.40404,
+        "claude-fable-medium": 44.94949,
+        "deepseek-v4-pro": 14.14141,
+        "deepseek-v4-flash": 12.12121,
+        "deepseek-v4-1-flash": 26.76768,
+        "glm-5.3": 41.91919,
+        "grok-4.6-high": 21.21212,
+        "mimo-v2.5-pro": 0
+      },
+      "score_note": "Artificial Analysis 模型详情页 Terminal-Bench 4.0 published scores，比例转换为百分数（0 表示页面发布的真实分数，不代表缺失）。核验日期 2026-09-14。"
+    },
+    {
+      "benchmark_id": "swe-atlas",
+      "input_tokens": 100000,
+      "cached_tokens": 60000,
+      "output_tokens": 26000,
+      "expected_retries": 1,
+      "scores": {
+        "gpt-astra-xhigh": 59.14,
+        "gpt-sol-xhigh": 46.0,
+        "deepseek-v4-pro": 27.15
+      },
+      "score_context": {
+        "gpt-astra-xhigh": {
+          "benchmark": "SWE-Atlas QnA",
+          "source": "model-eval-leaderboard public leaderboard",
+          "harness": "Codex",
+          "reasoning_effort": "xHigh"
+        },
+        "gpt-sol-xhigh": {
+          "benchmark": "SWE-Atlas QnA",
+          "source": "model-eval-leaderboard public leaderboard",
+          "harness": "Codex",
+          "reasoning_effort": "xHigh"
+        },
+        "deepseek-v4-pro": {
+          "benchmark": "SWE-Atlas QnA",
+          "source": "model-eval-leaderboard public leaderboard",
+          "harness": "Mini-SWE-Agent",
+          "reasoning_effort": "xHigh"
+        }
+      },
+      "score_note": "当前写入的是 SWE-Atlas QnA public leaderboard 的可确认 agent + model 行；分数为百分数并保留 harness / xHigh 上下文。Refactoring 精确分数尚未写入，避免把不同评测口径混合。核验日期 2026-09-14."
+    },
+    {
+      "benchmark_id": "scicode",
+      "input_tokens": 80000,
+      "cached_tokens": 30000,
+      "output_tokens": 22000,
+      "expected_retries": 1,
+      "scores": {
+        "gpt-luna-xhigh": 50.46296,
+        "gpt-luna-max": 53.58796,
+        "gpt-sol-medium": 57.40741,
+        "gpt-sol-high": 57.75463,
+        "gpt-sol-xhigh": 57.06019,
+        "gpt-astra-low": 54.05093,
+        "gpt-astra-medium": 54.16667,
+        "gpt-astra-high": 55.43981,
+        "gpt-astra-xhigh": 55.6713,
+        "claude-fable-low": 56.71296,
+        "claude-fable-medium": 56.36574,
+        "deepseek-v4-pro": 51.04167,
+        "deepseek-v4-flash": 50.34722,
+        "deepseek-v4-1-flash": 51.85185,
+        "glm-5.3": 59.02778,
+        "grok-4.6-high": 56.48148,
+        "mimo-v2.5-pro": 50.5787
+      },
+      "score_note": "Artificial Analysis 模型详情页 SciCode published scores，比例转换为百分数。核验日期 2026-09-14。"
+    }
+  ]
+}
