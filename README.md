@@ -2,6 +2,16 @@
 
 一个面向真实工作流的大模型评测平台。它不追求构建通用学术排行榜，而是用于评估模型在中文复杂指令、反直觉推理、代码开发、工具调用、Agent 行为和个人知识工作流中的实际可用性。
 
+## 生产部署权威
+
+截至 2026-09-16，Yggdrasil 上的 `senyao-llm-benchmark` 单容器是本项目唯一
+权威生产部署，也是 `benchmark.senyao.org` 的唯一生产源。生产运行时为
+`senyao-llm-benchmark:staged`，宿主机仅监听 `127.0.0.1:18087`，持久化数据位于
+`/mnt/user/appdata/senyao-llm-benchmark`，由 Yggdrasil 上的 Cloudflare Tunnel 接入。
+
+OpenClawVM 上的旧 systemd 服务和数据库只属于历史回滚材料，不是生产源、数据源或
+发布目标。所有生产验证、发布、数据变更和故障判断都必须以 Yggdrasil 容器为准。
+
 ## 当前形态
 
 - FastAPI 后端
@@ -32,14 +42,16 @@ docker compose up -d --build
 ```
 
 SQLite 数据位于 `./data/benchmark.db`，题库挂载为 `./tasks:/app/tasks`。
+上述 Compose 命令仅用于本地开发、测试或临时复现，不构成生产部署，也不会改变
+Yggdrasil 的权威生产实例。
 
 当前默认数据库是 SQLite，不需要 MySQL。若部署到 Unraid/Yggdrasil 这类单机 Docker 环境，建议保持 `DATABASE_URL=sqlite:////app/data/benchmark.db` 并将 `./data` 映射到持久化目录。只有在确实需要多实例并发写入或集中数据库管理时，才考虑切换到 MySQL/PostgreSQL；切换前还需要补充相应 Python driver、迁移策略和连接池配置。
 
-### Yggdrasil 单容器提案（未执行）
+### Yggdrasil 单容器生产部署（唯一权威）
 
-应用本身不依赖 Compose：前端在构建阶段编译进 FastAPI 镜像，SQLite 是文件数据库，后台 benchmark/speed 任务也由同一个 Uvicorn 进程处理。因此可以在 Yggdrasil 上用一个普通容器运行；Compose 只负责把构建、卷、健康检查和重启策略写成声明式配置。
+应用本身不依赖 Compose：前端在构建阶段编译进 FastAPI 镜像，SQLite 是文件数据库，后台 benchmark/speed 任务也由同一个 Uvicorn 进程处理。当前生产环境已经在 Yggdrasil 上以普通单容器运行；Compose 只保留为本地开发和测试的声明式便利入口。
 
-等价的 `docker run` 形式如下，宿主机目录应先创建并放入迁移后的数据库和原有 `.env`。不要重新生成 `APP_SECRET_KEY`，否则数据库中的加密 Provider 密钥无法解密：
+生产容器的恢复或重建参考命令如下。宿主机目录应先准备好生产数据库和原有 `.env`；不要重新生成 `APP_SECRET_KEY`，否则数据库中的加密 Provider 密钥无法解密：
 
 ```bash
 docker build -t senyao-llm-benchmark:staged .
@@ -63,7 +75,9 @@ Cloudflare Access
   -> /mnt/user/appdata/senyao-llm-benchmark/data/benchmark.db
 ```
 
-迁移时应先保持隧道指向旧 OpenClawVM，在 Yggdrasil 本机完成镜像、数据库完整性、Provider 密钥解密和页面/API 验证，再单独切换 Tunnel origin；旧服务和备份应保留到观察期结束。当前文档只记录方案，不执行容器启动、数据复制、Tunnel 修改或旧服务停机。
+当前 Cloudflare Tunnel 已将 `benchmark.senyao.org` 指向 Yggdrasil 的
+`127.0.0.1:18087`。生产问题排查、发布和数据核对不得回到 OpenClawVM；如需回滚，
+必须先记录 Yggdrasil 现状并按单独的回滚步骤执行，不能把旧服务重新当作并行生产源。
 
 ## 海龟汤多轮历史污染专项
 

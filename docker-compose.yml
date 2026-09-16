@@ -1,3 +1,6 @@
+# Local development/test convenience only. The sole authoritative production
+# deployment is the single container on Yggdrasil; do not use Compose as the
+# production source of truth.
 services:
   senyao-llm-benchmark:
     build: .

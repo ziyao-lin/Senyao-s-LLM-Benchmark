@@ -1,6 +1,20 @@
 # Local Run
 
-Purpose: local FastAPI + built React runtime for inspecting and running the migrated SQLite benchmark database.
+Purpose: local FastAPI + built React runtime for inspecting and running a copy of the SQLite benchmark database.
+
+## Production authority
+
+Yggdrasil is the single authoritative production deployment as of 2026-09-16.
+The production container is `senyao-llm-benchmark` from
+`senyao-llm-benchmark:staged`, with persistent data under
+`/mnt/user/appdata/senyao-llm-benchmark`, loopback origin
+`127.0.0.1:18087`, and public access through `benchmark.senyao.org`.
+
+The local commands in this file are for development, inspection, and
+read-only verification only. OpenClawVM's former systemd service and database
+are historical rollback material; they are not a production origin, source of
+truth, or release target. Production checks and changes must be performed
+against Yggdrasil.
 
 ## Prerequisites
 
@@ -87,6 +101,9 @@ PY
 
 ## Notes
 
+- The dated entries below preserve historical verification and migration
+  evidence. Entries naming OpenClawVM describe the former deployment and do
+  not override the Yggdrasil production authority above.
 - If the app starts without the local `.env`, provider API keys from `data/benchmark.db` cannot be decrypted and background runs will fail immediately.
 - The run page displays a model batch as waiting when the batch is accepted by the background scheduler but no task result is actively running yet.
 - Last verified locally on 2026-08-28. Frontend production build passes; backend
@@ -162,3 +179,4 @@ PY
 - 2026-09-15: staged migration deployed on Yggdrasil without changing the public Tunnel. A consistent SQLite snapshot was created at the OpenClawVM deployment backup `deploy-backups/yggdrasil-migration-20260915-2205/benchmark.db` (`quick_check=ok`, SHA-256 `fa929390bb856a35bc1db535d13f6b58b195d6984cbb4e376695b8e93d248d6c`), then copied with the existing `.env` to `/mnt/user/appdata/senyao-llm-benchmark`. Image `senyao-llm-benchmark:staged` was built from commit `af011e8` (image ID `fc89daaa2e6d9633276e4bdd9bb42dbbb0102ed264694de6f810d915fb28cb07`) and started as container `senyao-llm-benchmark` with `restart=unless-stopped`, `appuser`, and loopback-only `127.0.0.1:18087->8000`. Container health is `healthy`; in-container `quick_check=ok`, counts remain providers 7 / models 75 / tasks 23 / benchmark runs 104 / task results 766 / speed runs 18 / speed samples 43, and Provider key decryption passed. The Cloudflare Tunnel still points to the old OpenClawVM origin; old service remains active for rollback. Tunnel cutover and old-service shutdown were intentionally not performed.
 - 2026-09-16 11:18 CST: Cloudflare Tunnel `58cb3510-51fd-4138-a46d-3cc4fb97660d` configuration version `65` switched only `benchmark.senyao.org` from `http://192.168.1.9:18087` to `http://127.0.0.1:18087` on Yggdrasil. The API PUT returned success; Yggdrasil `senyao-llm-benchmark` remained running/healthy with restart count `0`, local `/api/health` returned HTTP 200, the public hostname returned the expected Cloudflare Access HTTP 302, and no benchmark/origin/error lines appeared in the two-minute `cloudflared` log window. The OpenClawVM service remains active on `0.0.0.0:18087` as rollback material; it was not stopped.
 - 2026-09-16 13:31 CST: stop-before-deactivation acceptance was completed from the Mac via `OpenClawVM` and `Yggdrasil` SSH. The old user service was active (PID `1402`, `NRestarts=0`) and the Yggdrasil container was `running/healthy` with restart count `0`; the new listener remained loopback-only at `127.0.0.1:18087`. The eight read-only paths `/api/health`, `/`, `/model-selection`, `/data/model-selection.json`, `/api/speed/prompt`, `/api/speed/providers`, `/api/models`, and `/api/providers` returned HTTP 200 on both origins with byte-identical responses. Both databases returned `PRAGMA quick_check=ok`, identical counts (`providers=7`, `llm_models=75`, `tasks=23`, `benchmark_runs=104`, `task_results=766`, `speed_runs=18`, `speed_samples=43`), and identical normalized non-secret table hashes; Provider key decryption and fingerprint checks passed `7/7` in each runtime. The file SHA-256 values differ (`OpenClawVM` `b51c686a...`, Yggdrasil `fa929390...`) despite identical logical table content, so this is recorded as a SQLite file-layout difference rather than data drift. No benchmark or speed run is active. Backend tests passed (`82 passed, 1 skipped`) and the frontend production build passed. The public root and `/api/health` returned the expected Cloudflare Access HTTP `302`; Yggdrasil `cloudflared` remained running with `*:20241` listening. OpenClawVM was not stopped. Yggdrasil still reports the independent unRAID warning `mdNumDisabled=1`, `mdNumInvalid=1`, `mdResyncAction=check P`; no storage operation was performed.
+- 2026-09-16: production authority was declared to be the Yggdrasil single-container deployment. OpenClawVM remains historical rollback material only and must not be treated as a parallel production origin.
