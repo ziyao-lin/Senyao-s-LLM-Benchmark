@@ -1,7 +1,7 @@
 import os
 
 import pytest
-from fastapi.testclient import TestClient
+from backend.tests.support import OwnerTestClient as TestClient
 
 from backend.app.db import SessionLocal
 from backend.app.main import app

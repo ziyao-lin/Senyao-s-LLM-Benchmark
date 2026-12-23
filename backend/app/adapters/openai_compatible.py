@@ -7,6 +7,8 @@ from typing import Any
 
 import httpx
 
+from backend.app.security.egress import require_allowed_provider
+
 
 class ApiResponseError(RuntimeError):
     pass
@@ -24,19 +26,21 @@ class StreamRequestError(RuntimeError):
         self.request_id = request_id
 
 
-def _clean_error_text(value: Any, limit: int = 400) -> str:
+def _clean_error_text(value: Any, limit: int = 400, secret: str = "") -> str:
     if value is None:
         return ""
-    text = " ".join(str(value).split())
-    return text[:limit]
+    raw = str(value)
+    if secret:
+        raw = raw.replace(secret, "[REDACTED]")
+    return " ".join(raw.split())[:limit]
 
 
-async def _stream_request_error(response: httpx.Response) -> StreamRequestError:
+async def _stream_request_error(response: httpx.Response, api_key: str = "") -> StreamRequestError:
     """Read only enough of an upstream error to produce safe UI diagnostics."""
     status = response.status_code
     request_id = _clean_error_text(
         response.headers.get("x-request-id") or response.headers.get("request-id") or "",
-        160,
+        160, api_key,
     )
     payload: dict[str, Any] = {}
     try:
@@ -49,15 +53,15 @@ async def _stream_request_error(response: httpx.Response) -> StreamRequestError:
     except (UnicodeDecodeError, json.JSONDecodeError, httpx.HTTPError):
         payload = {}
     error = payload.get("error") if isinstance(payload.get("error"), dict) else payload
-    error_type = _clean_error_text(error.get("type") if isinstance(error, dict) else "", 120)
+    error_type = _clean_error_text(error.get("type") if isinstance(error, dict) else "", 120, api_key)
     error_code = _clean_error_text(
         (error.get("code") if isinstance(error, dict) else "")
         or (error.get("error_code") if isinstance(error, dict) else ""),
-        120,
+        120, api_key,
     )
-    message = _clean_error_text(error.get("message") if isinstance(error, dict) else "", 400)
+    message = _clean_error_text(error.get("message") if isinstance(error, dict) else "", 400, api_key)
     if not message:
-        message = _clean_error_text(response.reason_phrase or "上游服务返回错误", 400)
+        message = _clean_error_text(response.reason_phrase or "上游服务返回错误", 400, api_key)
     detail = f"上游请求失败（HTTP {status}）：{message}"
     return StreamRequestError(
         detail,
@@ -68,16 +72,19 @@ async def _stream_request_error(response: httpx.Response) -> StreamRequestError:
     )
 
 
-def parse_json_response(url: str, status_code: int, content_type: str, text: str) -> dict:
+def parse_json_response(url: str, status_code: int, content_type: str, text: str, secret: str = "") -> dict:
+    safe_preview = text.replace(secret, "[REDACTED]") if secret else text
+    if secret:
+        content_type = (content_type or "").replace(secret, "[REDACTED]")
     if not text.strip():
         raise ApiResponseError(f"{url} 返回空响应（HTTP {status_code}），无法解析为 JSON")
     if "json" not in (content_type or "").lower():
-        preview = text.strip().replace("\n", " ")[:160]
+        preview = safe_preview.strip().replace("\n", " ")[:160]
         raise ApiResponseError(f"{url} 返回非 JSON 响应（HTTP {status_code}, Content-Type: {content_type or 'unknown'}）：{preview}")
     try:
         data = json.loads(text)
     except json.JSONDecodeError as exc:
-        preview = text.strip().replace("\n", " ")[:160]
+        preview = safe_preview.strip().replace("\n", " ")[:160]
         raise ApiResponseError(f"{url} JSON 解析失败（HTTP {status_code}）：{exc.msg}；响应片段：{preview}") from exc
     if not isinstance(data, dict):
         raise ApiResponseError(f"{url} 返回 JSON 不是对象：{type(data).__name__}")
@@ -220,7 +227,7 @@ async def chat_completion_messages(
     max_tokens: int | None = None,
     tool_protocol: str = "openai_function",
 ) -> ModelCallResult:
-    url = api_base.rstrip("/") + "/chat/completions"
+    url = require_allowed_provider(api_base) + "/chat/completions"
     payload: dict[str, Any] = {
         "model": model_id,
         "messages": messages,
@@ -231,14 +238,14 @@ async def chat_completion_messages(
     if tools:
         payload["tools"] = normalize_tools_for_protocol(tools, tool_protocol)
     start = time.perf_counter()
-    async with httpx.AsyncClient(timeout=timeout) as client:
+    async with httpx.AsyncClient(timeout=timeout, follow_redirects=False, trust_env=False) as client:
         resp = await client.post(
             url,
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
             json=payload,
         )
         resp.raise_for_status()
-        data = parse_json_response(url, resp.status_code, resp.headers.get("content-type", ""), resp.text)
+        data = parse_json_response(url, resp.status_code, resp.headers.get("content-type", ""), resp.text, api_key)
     latency = round(time.perf_counter() - start, 3)
     return _parse_chat_completion(data, latency)
 
@@ -253,7 +260,7 @@ async def stream_chat_completion(
     max_tokens: int | None = None,
 ) -> StreamCallResult:
     """Call an OpenAI-compatible chat endpoint and measure its SSE stream."""
-    url = api_base.rstrip("/") + "/chat/completions"
+    url = require_allowed_provider(api_base) + "/chat/completions"
     payload: dict[str, Any] = {
         "model": model_id,
         "messages": [{"role": "user", "content": prompt}],
@@ -271,15 +278,15 @@ async def stream_chat_completion(
     finish_reason: str | None = None
     event_count = 0
     content_event_count = 0
-    async with httpx.AsyncClient(timeout=timeout) as client:
+    async with httpx.AsyncClient(timeout=timeout, follow_redirects=False, trust_env=False) as client:
         async with client.stream(
             "POST",
             url,
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
             json=payload,
         ) as response:
-            if response.is_error:
-                raise await _stream_request_error(response)
+            if not response.is_success:
+                raise await _stream_request_error(response, api_key)
             async for line in response.aiter_lines():
                 if not line or not line.startswith("data:"):
                     continue
@@ -331,11 +338,11 @@ async def stream_chat_completion(
 
 async def list_models(api_base: str, api_key: str, timeout: float = 30.0) -> list[str]:
     """Fetch model ids from an OpenAI-compatible /models endpoint."""
-    url = api_base.rstrip("/") + "/models"
-    async with httpx.AsyncClient(timeout=timeout) as client:
+    url = require_allowed_provider(api_base) + "/models"
+    async with httpx.AsyncClient(timeout=timeout, follow_redirects=False, trust_env=False) as client:
         resp = await client.get(url, headers={"Authorization": f"Bearer {api_key}"})
         resp.raise_for_status()
-        data = parse_json_response(url, resp.status_code, resp.headers.get("content-type", ""), resp.text)
+        data = parse_json_response(url, resp.status_code, resp.headers.get("content-type", ""), resp.text, api_key)
     rows = data.get("data", []) if isinstance(data, dict) else []
     ids = [row.get("id") for row in rows if isinstance(row, dict) and row.get("id")]
     return sorted(set(ids))

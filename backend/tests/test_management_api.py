@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from fastapi.testclient import TestClient
+from backend.tests.support import OwnerTestClient as TestClient
 
 from backend.app.db import SessionLocal
 from backend.app.main import app, startup
@@ -255,8 +255,12 @@ def test_provider_patch_updates_name_endpoint_and_key_reveal():
         assert patched["name"] == "edited-provider"
         assert patched["api_base"] == "http://new.example/v1"
         assert patched["api_key_fingerprint"] != provider["api_key_fingerprint"]
-        revealed = client.get(f"/api/providers/{provider['id']}/secret").json()
-        assert revealed == {"api_key": "new-secret"}
+        revealed = client.get(f"/api/providers/{provider['id']}/secret")
+        assert revealed.status_code == 410
+        assert "new-secret" not in revealed.text
+        from backend.app.security.crypto import decrypt_secret
+        with SessionLocal() as session:
+            assert decrypt_secret(session.get(Provider, provider["id"]).encrypted_api_key) == "new-secret"
 
 
 def test_provider_test_uses_max_tokens_for_openai_compatible_chat(monkeypatch):

@@ -11,14 +11,7 @@ Purpose: local FastAPI + built React runtime for inspecting and running the migr
 ```
 
 - `data/benchmark.db` is the migrated local SQLite database.
-- `.env` must exist locally and must not be committed. The migrated DB in this workspace was encrypted with:
-
-```bash
-APP_SECRET_KEY=dev-local-secret
-DATABASE_URL=sqlite:///./data/benchmark.db
-TASKS_DIR=tasks
-CORS_ORIGINS=*
-```
+- **Historical run notes, not current deployment instructions.** The previous revision of this document included a database encryption setting; treat that value as public and do not reuse it. For M0.1+, follow README.md, generate separate random encryption and owner password values, and use a fresh database. Do not change a historical database's encryption key in place; a separately authorized offline re-encryption or credential replacement is required. Removing the value from the current file does not erase Git history. Historical URLs, commands and status below are not an authorization to access or redeploy those services.
 
 ## Start
 

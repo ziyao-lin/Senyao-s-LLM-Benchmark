@@ -2,9 +2,10 @@ from pathlib import Path
 import logging
 import os
 import time
-from fastapi import FastAPI
-from fastapi import Request
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from .security.access import owner_access
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from .config import get_settings
@@ -21,8 +22,22 @@ from .api.speed import router as speed_router
 from .task_registry.loader import sync_tasks_from_dir
 
 settings=get_settings()
+settings.validate_server_security()
 app=FastAPI(title=settings.app_name)
-app.add_middleware(CORSMiddleware, allow_origins=["*"] if settings.cors_origins=="*" else settings.cors_origins.split(","), allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+
+
+@app.middleware("http")
+async def authenticate_owner(request: Request, call_next):
+    return await owner_access(request, call_next, settings)
+
+
+@app.exception_handler(RequestValidationError)
+async def safe_validation_error(request: Request, exc: RequestValidationError):
+    # Pydantic's default error response can echo submitted credential values.
+    return JSONResponse(status_code=422, content={"detail": [
+        {"loc": list(error["loc"]), "type": error["type"], "msg": "Invalid field"}
+        for error in exc.errors()
+    ]})
 probe_logger = logging.getLogger("benchmark.probe")
 
 
@@ -289,5 +304,7 @@ if frontend_dist.exists():
             app.mount(f"/{static_dir}", StaticFiles(directory=directory), name=f"frontend-{static_dir}")
     @app.get("/{full_path:path}")
     def spa(full_path: str):
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(404, "not found")
         index=frontend_dist/"index.html"
         return FileResponse(index)

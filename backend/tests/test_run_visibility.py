@@ -1,4 +1,4 @@
-from fastapi.testclient import TestClient
+from backend.tests.support import OwnerTestClient as TestClient
 
 from backend.app.api.runs import _model_current_results
 from backend.app.db import SessionLocal

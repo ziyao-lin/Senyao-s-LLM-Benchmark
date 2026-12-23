@@ -1,11 +1,13 @@
 import base64
 import hashlib
 from cryptography.fernet import Fernet
-from backend.app.config import get_settings
+from backend.app.config import get_settings, require_strong_secret
 
 
 def _fernet() -> Fernet:
-    secret = get_settings().app_secret_key.encode()
+    value = get_settings().app_secret_key
+    require_strong_secret(value, "APP_SECRET_KEY")
+    secret = value.encode()
     key = base64.urlsafe_b64encode(hashlib.sha256(secret).digest())
     return Fernet(key)
 

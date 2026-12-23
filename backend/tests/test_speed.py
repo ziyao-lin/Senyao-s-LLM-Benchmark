@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from fastapi.testclient import TestClient
+from backend.tests.support import OwnerTestClient as TestClient
 
 import backend.app.adapters.openai_compatible as adapter_module
 import backend.app.services.speed as speed_service
@@ -170,9 +170,9 @@ def test_stream_chat_completion_parses_sse_usage_and_skips_malformed(monkeypatch
     monkeypatch.setattr(
         adapter_module.httpx,
         "AsyncClient",
-        lambda timeout: original_client(transport=transport, timeout=timeout),
+        lambda **kwargs: original_client(transport=transport, **kwargs),
     )
-    result = asyncio.run(stream_chat_completion("http://speed.test/v1", "secret", "model", "prompt"))
+    result = asyncio.run(stream_chat_completion("https://speed.test/v1", "secret", "model", "prompt"))
     assert result.text == "甲乙"
     assert result.ttft is not None
     assert result.generation_time is not None
@@ -188,9 +188,9 @@ def test_stream_chat_completion_exposes_structured_upstream_error(monkeypatch):
     body = json.dumps({"error": {"type": "auth_error", "code": "invalid_key", "message": "bad key"}})
     transport = httpx.MockTransport(lambda request: httpx.Response(503, headers={"x-request-id": "req-123"}, content=body.encode()))
     original_client = adapter_module.httpx.AsyncClient
-    monkeypatch.setattr(adapter_module.httpx, "AsyncClient", lambda timeout: original_client(transport=transport, timeout=timeout))
+    monkeypatch.setattr(adapter_module.httpx, "AsyncClient", lambda **kwargs: original_client(transport=transport, **kwargs))
     with pytest.raises(StreamRequestError) as caught:
-        asyncio.run(stream_chat_completion("http://speed.test/v1", "secret", "model", "prompt"))
+        asyncio.run(stream_chat_completion("https://speed.test/v1", "secret", "model", "prompt"))
     assert caught.value.status_code == 503
     assert caught.value.error_type == "auth_error"
     assert caught.value.error_code == "invalid_key"

@@ -386,7 +386,7 @@ async def run_model_configuration(
     headers = production_llm.auth_headers(api_key)
     records: list[dict[str, Any]] = []
     async with httpx.AsyncClient(
-        timeout=timeout, headers=headers, limits=limits, follow_redirects=True
+        timeout=timeout, headers=headers, limits=limits, follow_redirects=False, trust_env=False
     ) as client:
         for scenario in spec["scenarios"]:
             if progress:
